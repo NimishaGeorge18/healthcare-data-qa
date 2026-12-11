@@ -19,3 +19,17 @@ def get_schema() -> str:
     finally:
         conn.close()
     return "\n\n".join(row[0] for row in rows)
+
+MAX_ROWS = 1000
+
+
+def run_query(sql: str) -> tuple[list[str], list[list]]:
+    """Run a SQL query (read-only) and return (column names, rows)."""
+    conn = get_connection()
+    try:
+        cursor = conn.execute(sql)
+        columns = [col[0] for col in cursor.description]
+        rows = [list(row) for row in cursor.fetchmany(MAX_ROWS)]
+    finally:
+        conn.close()
+    return columns, rows
