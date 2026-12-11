@@ -1,3 +1,4 @@
+import logging
 import sqlite3
 
 from pydantic import ValidationError
@@ -9,6 +10,8 @@ from app.phi_check import check_question_for_phi
 from app.sql_safety import check_sql_is_safe
 
 MAX_ATTEMPTS = 2  # the first try + one retry
+
+logger = logging.getLogger(__name__)
 
 
 class QueryFailedError(Exception):
@@ -33,10 +36,12 @@ def answer_question(question: str, client) -> QueryResponse:
             sql = check_sql_is_safe(llm_output.sql)
             columns, rows = run_query(sql)
         except (ValidationError, sqlite3.Error) as e:
+            logger.warning("Attempt %d failed (%s): %s", attempt, type(e).__name__, e)
             previous_output = raw_output
             last_error = str(e)
             continue
 
+        logger.info("Answered in %d attempt(s), %d row(s)", attempt, len(rows))
         return QueryResponse(
             question=question,
             sql=sql,
@@ -48,6 +53,7 @@ def answer_question(question: str, client) -> QueryResponse:
             attempts=attempt,
         )
 
+    logger.error("Giving up after %d attempts", MAX_ATTEMPTS)
     raise QueryFailedError(
         f"Could not produce a working query after {MAX_ATTEMPTS} attempts. "
         f"Last error: {last_error}"
