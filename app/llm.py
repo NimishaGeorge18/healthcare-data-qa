@@ -1,3 +1,9 @@
+import os
+
+import anthropic
+
+MODEL = os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5")
+
 SYSTEM_PROMPT_TEMPLATE = """You are an expert SQLite analyst for a hospital.
 Convert the user's question into ONE SQLite query.
 
@@ -22,3 +28,18 @@ Respond with ONLY a JSON object. No markdown, no code fences, no other text:
 def build_system_prompt(schema: str) -> str:
     """Insert the database schema into the prompt template."""
     return SYSTEM_PROMPT_TEMPLATE.replace("{schema}", schema)
+
+def get_client() -> anthropic.Anthropic:
+    """Create the real Claude client. It reads ANTHROPIC_API_KEY from the environment."""
+    return anthropic.Anthropic()
+
+
+def ask_claude(client, system_prompt: str, question: str) -> str:
+    """Send the question to Claude and return its raw text reply."""
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        system=system_prompt,
+        messages=[{"role": "user", "content": question}],
+    )
+    return response.content[0].text
