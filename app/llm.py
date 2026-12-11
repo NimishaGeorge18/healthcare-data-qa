@@ -34,12 +34,27 @@ def get_client() -> anthropic.Anthropic:
     return anthropic.Anthropic()
 
 
-def ask_claude(client, system_prompt: str, question: str) -> str:
-    """Send the question to Claude and return its raw text reply."""
+def ask_claude(client, system_prompt: str, question: str,
+               previous_output: str | None = None, error: str | None = None) -> str:
+    """Send the question to Claude and return its raw text reply.
+
+    On a retry, also send Claude's previous reply and the error it caused,
+    so Claude can correct its own mistake.
+    """
+    messages = [{"role": "user", "content": question}]
+
+    if previous_output is not None and error is not None:
+        messages.append({"role": "assistant", "content": previous_output})
+        messages.append({
+            "role": "user",
+            "content": f"Your previous reply failed with this error:\n{error}\n"
+                       "Return a corrected JSON object only.",
+        })
+
     response = client.messages.create(
         model=MODEL,
         max_tokens=1024,
         system=system_prompt,
-        messages=[{"role": "user", "content": question}],
+        messages=messages,
     )
     return response.content[0].text
