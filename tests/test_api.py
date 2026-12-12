@@ -1,0 +1,19 @@
+import json
+
+
+def claude_reply(sql: str) -> str:
+    """Build a JSON reply in the format Claude is supposed to use."""
+    return json.dumps({"sql": sql, "explanation": "Test query.", "tables_used": ["patients"]})
+
+
+def test_valid_question_returns_results(api):
+    client, fake = api([claude_reply("SELECT COUNT(*) AS total FROM patients")])
+
+    response = client.post("/query", json={"question": "How many patients are there?"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["columns"] == ["total"]
+    assert body["rows"] == [[600]]
+    assert body["attempts"] == 1
+    assert fake.calls == 1
