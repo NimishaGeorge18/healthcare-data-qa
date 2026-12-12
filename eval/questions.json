@@ -1,0 +1,42 @@
+[
+  {
+    "question": "How many patients are there?",
+    "reference_sql": "SELECT COUNT(*) FROM patients"
+  },
+  {
+    "question": "How many inpatient admissions were there in 2025?",
+    "reference_sql": "SELECT COUNT(*) FROM encounters WHERE encounter_type = 'inpatient' AND strftime('%Y', admit_date) = '2025'"
+  },
+  {
+    "question": "How many encounters are there of each encounter type?",
+    "reference_sql": "SELECT encounter_type, COUNT(*) FROM encounters GROUP BY encounter_type"
+  },
+  {
+    "question": "What is the average total charge for emergency visits, rounded to 2 decimal places?",
+    "reference_sql": "SELECT ROUND(AVG(total_charge), 2) FROM encounters WHERE encounter_type = 'emergency'"
+  },
+  {
+    "question": "How many patients have Medicare insurance?",
+    "reference_sql": "SELECT COUNT(*) FROM patients WHERE insurance_type = 'Medicare'"
+  },
+  {
+    "question": "Which department had the most inpatient admissions in 2025? Return only the department name.",
+    "reference_sql": "SELECT d.name FROM encounters e JOIN departments d ON d.department_id = e.department_id WHERE e.encounter_type = 'inpatient' AND strftime('%Y', e.admit_date) = '2025' GROUP BY d.name ORDER BY COUNT(*) DESC LIMIT 1"
+  },
+  {
+    "question": "How many encounters had a primary diagnosis in the Respiratory category?",
+    "reference_sql": "SELECT COUNT(*) FROM encounters e JOIN diagnoses g ON g.diagnosis_code = e.primary_diagnosis_code WHERE g.category = 'Respiratory'"
+  },
+  {
+    "question": "What is the average length of stay in days for inpatient encounters, rounded to 1 decimal place?",
+    "reference_sql": "SELECT ROUND(AVG(julianday(discharge_date) - julianday(admit_date)), 1) FROM encounters WHERE encounter_type = 'inpatient'"
+  },
+  {
+    "question": "How many 30-day readmissions were there in 2025, by department?",
+    "reference_sql": "SELECT d.name, COUNT(DISTINCT e1.encounter_id) FROM encounters e1 JOIN encounters e2 ON e2.patient_id = e1.patient_id AND e2.encounter_type = 'inpatient' AND julianday(e2.admit_date) - julianday(e1.discharge_date) BETWEEN 1 AND 30 JOIN departments d ON d.department_id = e1.department_id WHERE e1.encounter_type = 'inpatient' AND strftime('%Y', e1.discharge_date) = '2025' GROUP BY d.name"
+  },
+  {
+    "question": "What is the total charge for each insurance type, rounded to 2 decimal places?",
+    "reference_sql": "SELECT p.insurance_type, ROUND(SUM(e.total_charge), 2) FROM encounters e JOIN patients p ON p.patient_id = e.patient_id GROUP BY p.insurance_type"
+  }
+]
