@@ -39,3 +39,33 @@ def test_invalid_output_twice_returns_clear_error(api):
     assert response.status_code == 502
     assert response.json()["error"] == "query_failed"
     assert fake.calls == 2
+
+def test_unsafe_sql_is_blocked_without_retry(api):
+    client, fake = api([claude_reply("DROP TABLE patients")])
+
+    response = client.post("/query", json={"question": "Remove all patients"})
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "unsafe_sql"
+    assert fake.calls == 1
+
+
+def test_empty_results(api):
+    client, fake = api([claude_reply("SELECT * FROM patients WHERE sex = 'X'")])
+
+    response = client.post("/query", json={"question": "List patients with sex X"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["rows"] == []
+    assert body["row_count"] == 0
+
+
+def test_phi_is_blocked_before_calling_claude(api):
+    client, fake = api([])
+
+    response = client.post("/query", json={"question": "Visits for SSN 123-45-6789?"})
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "phi_detected"
+    assert fake.calls == 0
