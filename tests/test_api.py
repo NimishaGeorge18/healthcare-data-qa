@@ -17,3 +17,25 @@ def test_valid_question_returns_results(api):
     assert body["rows"] == [[600]]
     assert body["attempts"] == 1
     assert fake.calls == 1
+
+def test_invalid_output_is_retried_then_succeeds(api):
+    client, fake = api([
+        "Sure! Here is your query.",                             # attempt 1: not JSON
+        claude_reply("SELECT COUNT(*) AS total FROM patients"),  # attempt 2: good
+    ])
+
+    response = client.post("/query", json={"question": "How many patients are there?"})
+
+    assert response.status_code == 200
+    assert response.json()["attempts"] == 2
+    assert fake.calls == 2
+
+
+def test_invalid_output_twice_returns_clear_error(api):
+    client, fake = api(["not json", "still not json"])
+
+    response = client.post("/query", json={"question": "How many patients are there?"})
+
+    assert response.status_code == 502
+    assert response.json()["error"] == "query_failed"
+    assert fake.calls == 2
